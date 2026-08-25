@@ -13,7 +13,7 @@ namespace Main
         static readonly int STARTING_POINTS = 35; // units cost points
         static readonly int STARTING_HEALTH = 100;
         static readonly int STARTING_ACTIONS = 4; // actions per turn
-        static readonly int PLAYER_1_BALANCE = 2; // how many less actions player 2 starts with
+        static readonly int PLAYER_1_BALANCE = 2; // how many less actions player 1 starts with
 
         static Board[] boards = [new(0, BOARD_WIDTH, BOARD_HEIGHT), new(1, BOARD_WIDTH, BOARD_HEIGHT)];
         public static int[] playerPoints = [STARTING_POINTS, STARTING_POINTS];
