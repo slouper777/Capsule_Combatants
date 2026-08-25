@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.Threading.Tasks.Dataflow;
 
@@ -151,6 +151,7 @@ namespace Main
                         else
                         {
                             playerPoints[0] += temp[1];
+                            playerPoints[1] += temp[2];
                             playerTurn = 1;
                         }
 
@@ -167,6 +168,7 @@ namespace Main
                         else
                         {
                             playerPoints[1] += temp[1];
+                            playerPoints[0] += temp[2];
                             playerTurn = 0;
                         }
                     }
@@ -560,7 +562,7 @@ namespace Main
         // moves top unit from col to col
         public int Move(int from, int to)
         {
-            if (from >= width || from < 0 || to >= width || to < 0)
+            if (from >= width || from < 0 || to >= width || to < 0 || from == to)
             {
                 return -1;
             }
@@ -1125,6 +1127,11 @@ namespace Main
                     board[pos - 1, x].colorCode = nums[0];
                     board[pos - 1, x].attacking = true;
                     board[pos - 1, x].cost += 2;
+                    if (player == 1)
+                    {
+                        board[pos, x].symbol = UNIT_LISTS[chosenTheme][chosenSpecials[nums[1]]][0].symbol;
+                        board[pos - 1, x].symbol = UNIT_LISTS[chosenTheme][chosenSpecials[nums[1]]][1].symbol;
+                    }
                 }
                 else
                 {
@@ -1163,6 +1170,13 @@ namespace Main
                     board[pos3 - 1, x + 1].colorCode = nums[0];
                     board[pos3 - 1, x + 1].attacking = true;
                     board[pos3 - 1, x + 1].cost += 4;
+                    if (player == 1)
+                    {
+                        board[pos3, x].symbol = UNIT_LISTS[chosenTheme][chosenSpecials[nums[1]]][0].symbol;
+                        board[pos3 - 1, x].symbol = UNIT_LISTS[chosenTheme][chosenSpecials[nums[1]]][1].symbol;
+                        board[pos3, x + 1].symbol = UNIT_LISTS[chosenTheme][chosenSpecials[nums[1]]][2].symbol;
+                        board[pos3 - 1, x + 1].symbol = UNIT_LISTS[chosenTheme][chosenSpecials[nums[1]]][3].symbol;
+                    }
                 }
             }
         }
@@ -1174,7 +1188,7 @@ namespace Main
             {
                 for (int y = height - 1; y > -1; y--)
                 {
-                    // if (has special that triggers every turn)
+                    // if (has special that triggers every turn) {}
                     if (board[y, x].attacking)
                     {
                         if (board[y, x].special == 0)
@@ -1189,6 +1203,7 @@ namespace Main
                             if (board[y, x].speed == 0)
                             {
                                 data.attacks.Add([x, board[y, x].attack, 0]);
+                                data.attackingCost += 3;
                                 board[y, x] = BLANK_UNIT;
                                 board[y - 1, x] = BLANK_UNIT;
                                 board[y - 2, x] = BLANK_UNIT;
@@ -1212,6 +1227,7 @@ namespace Main
                                 if (board[y, x].speed == 0)
                                 {
                                     data.attacks.Add([x, board[y, x].attack, 0]);
+                                    data.attackingCost += board[y, x].cost + 2;
                                     board[y, x] = BLANK_UNIT;
                                     board[y - 1, x] = BLANK_UNIT;
                                     if (y - 2 > 0) Down(y - 2, x);
@@ -1222,7 +1238,7 @@ namespace Main
                                     y -= 2;
                                 }
                             }
-                            else
+                            else if (board[y, x].horz != -1)
                             {
                                 board[y, x].attack += board[y, x].growth;
                                 board[y - 1, x].attack += board[y - 1, x].growth;
@@ -1236,6 +1252,7 @@ namespace Main
                                 if (board[y, x].speed == 0)
                                 {
                                     data.attacks.Add([x, board[y, x].attack, 1]);
+                                    data.attackingCost += board[y, x].cost + 4;
                                     board[y, x] = BLANK_UNIT;
                                     board[y - 1, x] = BLANK_UNIT;
                                     board[y, x + 1] = BLANK_UNIT;
@@ -1316,7 +1333,7 @@ namespace Main
                                     }
                                     else
                                     {
-                                        int horz = board[y,attack[0]].horz;
+                                        int horz = board[y, attack[0]].horz;
                                         board[y, attack[0] + horz] = BLANK_UNIT;
                                         board[y - 1, attack[0] + horz] = BLANK_UNIT;
                                         board[y, attack[0]] = BLANK_UNIT;
@@ -1339,7 +1356,7 @@ namespace Main
                                     }
                                     else
                                     {
-                                        int horz = board[y,attack[0]].horz;
+                                        int horz = board[y, attack[0]].horz;
                                         board[y, attack[0]] = BLANK_UNIT;
                                         board[y - 1, attack[0]] = BLANK_UNIT;
                                         board[y, attack[0] + horz] = BLANK_UNIT;
@@ -1418,7 +1435,7 @@ namespace Main
                                 else
                                 {
                                     damCost[1] += board[y, attack[0]].cost + 4;
-                                    int horz = board[y,attack[0]].horz;
+                                    int horz = board[y, attack[0]].horz;
                                     board[y, attack[0]] = BLANK_UNIT;
                                     board[y - 1, attack[0]] = BLANK_UNIT;
                                     board[y, attack[0] + horz] = BLANK_UNIT;
@@ -2114,12 +2131,13 @@ namespace Main
         }
     }
 
-    // data that passes between boards  on turn start/end
+    // data that passes between boards on turn start/end
     class DataPacket
     {
         // column, damage, special
         // special: 0 = normal, 1 = wide
         public List<int[]> attacks = [];
+        public int attackingCost = 0;
         public DataPacket()
         {
         }
